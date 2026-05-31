@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Joan500 · จัดการสินค้า (Admin)</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#17110e">
+  <link rel="icon" href="logo/joan500-logo.jpg">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="admin.js" defer></script>
+</head>
+<body class="admin-body">
+  <header class="site-header">
+    <nav class="nav-wrap" aria-label="เมนูแอดมิน">
+      <a class="brand" href="index.html">
+        <span class="brand-logo">
+          <img id="brandLogo" alt="Joan500 logo">
+          <span>J5</span>
+        </span>
+        <span class="brand-name">Joan500 · Admin</span>
+      </a>
+      <div></div>
+      <div class="social-actions">
+        <a class="social-btn" href="index.html" target="_blank" rel="noopener">ดูหน้าร้าน</a>
+        <button class="social-btn line" id="logoutBtn" type="button" hidden>ออกจากระบบ</button>
+      </div>
+    </nav>
+  </header>
+
+  <main class="admin-main">
+    <!-- กล่องแจ้งเตือนว่ายังไม่ได้ตั้งค่า Supabase -->
+    <section class="admin-card admin-notice" id="configNotice" hidden>
+      <h2>ยังไม่ได้ตั้งค่า Supabase</h2>
+      <p>ระบบจัดการสินค้าต้องเชื่อมต่อ Supabase ก่อน กรุณาใส่ <code>SUPABASE_URL</code> และ <code>SUPABASE_ANON_KEY</code> ในไฟล์ <code>config.js</code> แล้วทำตามขั้นตอนใน <code>SETUP.md</code></p>
+    </section>
+
+    <!-- ฟอร์มล็อกอิน -->
+    <section class="admin-card login-card" id="loginCard" hidden>
+      <span class="section-tag">Admin login</span>
+      <h2>เข้าสู่ระบบจัดการร้าน</h2>
+      <form id="loginForm" class="admin-form" autocomplete="on">
+        <label class="field">
+          <span>อีเมล</span>
+          <input id="loginEmail" type="email" required autocomplete="username" placeholder="you@example.com">
+        </label>
+        <label class="field">
+          <span>รหัสผ่าน</span>
+          <input id="loginPassword" type="password" required autocomplete="current-password" placeholder="••••••••">
+        </label>
+        <button class="primary-btn full" id="loginBtn" type="submit">เข้าสู่ระบบ</button>
+        <p class="form-error" id="loginError" hidden></p>
+      </form>
+    </section>
+
+    <!-- แผงจัดการสินค้า -->
+    <section id="dashboard" hidden>
+      <div class="admin-toolbar">
+        <div>
+          <span class="section-tag">Dashboard</span>
+          <h2>จัดการสินค้า</h2>
+          <p class="admin-userline" id="userLine"></p>
+        </div>
+        <button class="primary-btn" id="newProductBtn" type="button">+ เพิ่มสินค้าใหม่</button>
+      </div>
+
+      <!-- ฟอร์มเพิ่ม/แก้ไขสินค้า -->
+      <section class="admin-card product-form-card" id="productFormCard" hidden>
+        <h3 id="formTitle">เพิ่มสินค้าใหม่</h3>
+        <form id="productForm" class="admin-form product-form">
+          <input type="hidden" id="productId">
+
+          <div class="form-grid">
+            <label class="field">
+              <span>ชื่อสินค้า *</span>
+              <input id="fName" type="text" required maxlength="120" placeholder="เช่น Levi's 501 XX W30 L36">
+            </label>
+
+            <label class="field">
+              <span>หมวดสินค้า *</span>
+              <select id="fCategory" required></select>
+            </label>
+
+            <label class="field">
+              <span>ราคา</span>
+              <input id="fPrice" type="text" maxlength="60" placeholder="เช่น 590 บาท หรือ สอบถามราคา">
+            </label>
+
+            <label class="field">
+              <span>รหัสสินค้า</span>
+              <input id="fCode" type="text" maxlength="40" placeholder="เว้นว่างเพื่อสร้างอัตโนมัติ">
+              <small class="hint">เว้นว่างไว้ ระบบจะสร้างให้อัตโนมัติ เช่น J500-PA01</small>
+            </label>
+          </div>
+
+          <label class="field">
+            <span>รายละเอียด</span>
+            <textarea id="fDescription" rows="3" maxlength="600" placeholder="สภาพสินค้า ขนาด/ไซส์ ตำหนิ (ถ้ามี) ฯลฯ"></textarea>
+          </label>
+
+          <div class="form-grid">
+            <label class="field">
+              <span>รูปสินค้า</span>
+              <input id="fImage" type="file" accept="image/*">
+              <small class="hint">รองรับ jpg/png/webp · เว้นว่างได้ถ้ายังไม่มีรูป</small>
+            </label>
+
+            <label class="field checkbox-field">
+              <input id="fFeatured" type="checkbox" checked>
+              <span>แสดงในหน้าหลัก (สินค้าแนะนำ)</span>
+            </label>
+          </div>
+
+          <div class="form-preview" id="formPreview" hidden>
+            <img id="formPreviewImg" alt="ตัวอย่างรูป">
+          </div>
+
+          <div class="form-actions">
+            <button class="primary-btn" id="saveBtn" type="submit">บันทึกสินค้า</button>
+            <button class="ghost-btn dark" id="cancelBtn" type="button">ยกเลิก</button>
+          </div>
+          <p class="form-error" id="formError" hidden></p>
+        </form>
+      </section>
+
+      <!-- รายการสินค้า -->
+      <div class="admin-list-head">
+        <h3>สินค้าทั้งหมด <span id="productCount" class="count-pill">0</span></h3>
+      </div>
+      <div class="admin-products" id="adminProducts"></div>
+      <p class="empty-state" id="adminEmpty" hidden>ยังไม่มีสินค้าในระบบ กดปุ่ม “เพิ่มสินค้าใหม่” เพื่อเริ่มต้น</p>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
